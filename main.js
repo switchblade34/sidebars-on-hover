@@ -300,6 +300,11 @@ class HoverSidebar {
 		return this.ownsToggle(pointer.target) || this.atEdge(pointer);
 	}
 
+	/** Also true while the closing sidebar passes between a resting mouse and the icon. */
+	overTrigger(pointer) {
+		return this.inTrigger(pointer) || document.elementsFromPoint(pointer.x, pointer.y).some((el) => this.ownsToggle(el));
+	}
+
 	/** Like inTrigger, but only for the triggers enabled in the settings. */
 	wantsOpen(pointer) {
 		const { settings } = this.plugin;
@@ -362,7 +367,7 @@ class HoverSidebar {
 		}
 
 		this.hoverOpen = false;
-		if (!pointer || !this.inTrigger(pointer)) this.suppressed = false;
+		if (this.suppressed && (!pointer || !this.overTrigger(pointer))) this.suppressed = false;
 		if (!pointer || !this.wantsOpen(pointer) || this.suppressed || pointer.pressed || document.querySelector(BLOCKING_OVERLAYS)) {
 			clearTimeout(this.openTimer);
 			this.openTimer = null;
