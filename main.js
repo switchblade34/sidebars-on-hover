@@ -531,6 +531,7 @@ module.exports = class SidebarsOnHoverPlugin extends Plugin {
 		// Also fires on entering an embedded page, which swallows mousemove.
 		this.registerDomEvent(window, 'mouseover', move, { capture: true, passive: true });
 		this.registerDomEvent(document.documentElement, 'mouseleave', (e) => this.onLeaveWindow(e));
+		this.registerDomEvent(window, 'blur', () => setTimeout(() => this.onLoseFocus(), 0));
 		this.registerDomEvent(window, 'click', (e) => this.onClick(e), { capture: true });
 		// Typing finished: check again without waiting for the mouse to move.
 		this.registerDomEvent(window, 'focusout', () => {
@@ -563,7 +564,9 @@ module.exports = class SidebarsOnHoverPlugin extends Plugin {
 	}
 
 	onLeaveWindow(e) {
-		if (this.pointer?.pressed) return;
+		// After a drag out of the window this event comes once the button is released,
+		// so the last stored state can still say "pressed".
+		if (e.buttons !== 0) return;
 		// With a hidden title bar, empty tab-bar space drags the window and reports
 		// the mouse as having left, although it is still over the sidebar.
 		const { clientX: x, clientY: y } = e;
@@ -574,6 +577,16 @@ module.exports = class SidebarsOnHoverPlugin extends Plugin {
 			return x > Math.max(r.left, 2) && x < Math.min(r.right, window.innerWidth - 2) && y > Math.max(r.top, 2) && y < r.bottom;
 		});
 		if (overTabBar) return;
+		this.forgetPointer();
+	}
+
+	/** Covers the exits that onLeaveWindow cannot tell from a mouse still over the sidebar. */
+	onLoseFocus() {
+		if (document.hasFocus()) return; // focus only moved into an embedded page
+		this.forgetPointer();
+	}
+
+	forgetPointer() {
 		this.pointer = null;
 		this.sidebars.forEach((s) => s.onPointer(null));
 	}
