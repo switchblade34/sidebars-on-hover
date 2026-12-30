@@ -7,6 +7,8 @@ const DEFAULT_SETTINGS = {
 	leftEdge: true,
 	rightIcon: true,
 	rightEdge: true,
+	leftAutoFit: true,
+	rightAutoFit: true,
 	overlay: false,
 	holdWhileTyping: true,
 	openDelay: 120, // ms the mouse must rest on an icon or edge
@@ -430,6 +432,7 @@ class HoverSidebar {
 	fit(allowShrink) {
 		const { split } = this;
 		if (!split || split.collapsed || this.plugin.pointer?.pressed) return;
+		if (!this.plugin.settings[this.side + 'AutoFit']) return; // Obsidian restores the last width by itself
 		const measured = this.side === 'left' ? measureTree(this.app, split) : measureTopIcons(this.app, split);
 		if (!measured) return; // nothing to measure in this view: keep the current width
 
@@ -459,16 +462,18 @@ class SidebarsOnHoverSettingTab extends PluginSettingTab {
 		this.heading('Left sidebar');
 		this.toggle('leftIcon', 'Open from the icon', 'Open when the mouse rests on the left sidebar icon.');
 		this.toggle('leftEdge', 'Open from the window edge', 'Open when the mouse rests on the left edge of the window.');
+		this.toggle('leftAutoFit', 'Auto-fit', 'Open wide enough to show the longest name in the open file tree. Turn off to keep the width you drag it to.');
 
 		this.heading('Right sidebar');
 		this.toggle('rightIcon', 'Open from the icon', 'Open when the mouse rests on the right sidebar icon.');
 		this.toggle('rightEdge', 'Open from the window edge', 'Open when the mouse rests on the right edge of the window.');
+		this.toggle('rightAutoFit', 'Auto-fit', 'Open wide enough to show all of the top icons. Turn off to keep the width you drag it to.');
 
 		this.heading('Timing and size');
 		this.slider('openDelay', 'Open delay', 'How long the mouse must rest before a sidebar opens, in milliseconds.', 0, 1000, 10);
 		this.slider('closeDelay', 'Close delay', 'How long a sidebar stays open after the mouse leaves it, in milliseconds.', 0, 2000, 50);
 		this.slider('edgeSize', 'Edge thickness', 'Width of the area at the window edge that opens a sidebar, in pixels.', 1, 20, 1);
-		this.slider('maxWidth', 'Maximum width', 'The widest a sidebar may open, as a percentage of the window.', 20, 90, 5);
+		this.slider('maxWidth', 'Auto-fit maximum width', 'The widest a sidebar may open, as a percentage of the window.', 20, 90, 5);
 	}
 
 	heading(name) {
