@@ -7,6 +7,8 @@ const DEFAULT_SETTINGS = {
 	leftEdge: true,
 	rightIcon: true,
 	rightEdge: true,
+	leftAutoFit: true,
+	rightAutoFit: true,
 	overlay: false,
 	holdWhileTyping: true,
 	openDelay: 120, // ms the mouse must rest on an icon or edge
@@ -18,6 +20,7 @@ const DEFAULT_SETTINGS = {
 const LEAVE_TOLERANCE_PX = 8; // slack past the sidebar border (covers the resize handle)
 const DOUBLE_CLICK_MS = 250;
 const REFLEX_CLICK_MS = 500; // a click this soon after a hover-open does not close it
+const HEADER_EDGE_PX = 5; // thickest edge beside the tab bar and note header, so their buttons stay reachable
 const MIN_WIDTH_PX = 200;
 const FIT_DEBOUNCE_MS = 80;
 const TEXT_SLACK_PX = 4; // avoids an ellipsis caused by sub-pixel rounding
@@ -309,11 +312,21 @@ class HoverSidebar {
 		);
 	}
 
-	atEdge({ x, y }) {
+	atEdge(pointer) {
+		const { x, y } = pointer;
 		const { edgeSize } = this.plugin.settings;
 		const area = this.app.workspace.containerEl.getBoundingClientRect();
 		if (y < area.top || y > area.bottom) return false; // keeps the window buttons usable
-		return this.side === 'left' ? x < edgeSize : x >= window.innerWidth - edgeSize;
+		const within = (size) => (this.side === 'left' ? x < size : x >= window.innerWidth - size);
+		return within(edgeSize) && (within(HEADER_EDGE_PX) || !this.besideHeader(pointer));
+	}
+
+	/** At the height of the top tab bar and note header, or over those of a lower pane. */
+	besideHeader({ y, target }) {
+		if (target?.closest?.('.workspace-tab-header-container, .view-header')) return true;
+		const bar = this.app.workspace.rootSplit.containerEl.querySelector('.workspace-tab-header-container');
+		const header = [...(bar?.parentElement.querySelectorAll('.view-header') ?? [])].find((el) => el.offsetParent !== null);
+		return y < Math.max(bar?.getBoundingClientRect().bottom ?? 0, header?.getBoundingClientRect().bottom ?? 0);
 	}
 
 	/** On the left this includes the ribbon's width, which lies between the edge and the sidebar. */
@@ -430,6 +443,7 @@ class HoverSidebar {
 	fit(allowShrink) {
 		const { split } = this;
 		if (!split || split.collapsed || this.plugin.pointer?.pressed) return;
+		if (!this.plugin.settings[this.side + 'AutoFit']) return; // Obsidian restores the last width by itself
 		const measured = this.side === 'left' ? measureTree(this.app, split) : measureTopIcons(this.app, split);
 		if (!measured) return; // nothing to measure in this view: keep the current width
 
@@ -459,16 +473,18 @@ class SidebarsOnHoverSettingTab extends PluginSettingTab {
 		this.heading('Left sidebar');
 		this.toggle('leftIcon', 'Open from the icon', 'Open when the mouse rests on the left sidebar icon.');
 		this.toggle('leftEdge', 'Open from the window edge', 'Open when the mouse rests on the left edge of the window.');
+		this.toggle('leftAutoFit', 'Auto-fit', 'Open wide enough to show the longest name in the open file tree. Turn off to keep the width you drag it to.');
 
 		this.heading('Right sidebar');
 		this.toggle('rightIcon', 'Open from the icon', 'Open when the mouse rests on the right sidebar icon.');
 		this.toggle('rightEdge', 'Open from the window edge', 'Open when the mouse rests on the right edge of the window.');
+		this.toggle('rightAutoFit', 'Auto-fit', 'Open wide enough to show all of the top icons. Turn off to keep the width you drag it to.');
 
 		this.heading('Timing and size');
 		this.slider('openDelay', 'Open delay', 'How long the mouse must rest before a sidebar opens, in milliseconds.', 0, 1000, 10);
 		this.slider('closeDelay', 'Close delay', 'How long a sidebar stays open after the mouse leaves it, in milliseconds.', 0, 2000, 50);
-		this.slider('edgeSize', 'Edge thickness', 'Width of the area at the window edge that opens a sidebar, in pixels.', 1, 20, 1);
-		this.slider('maxWidth', 'Maximum width', 'The widest a sidebar may open, as a percentage of the window.', 20, 90, 5);
+		this.slider('edgeSize', 'Edge thickness', 'Width of the area at the window edge that opens a sidebar, in pixels.', 1, 50, 1);
+		this.slider('maxWidth', 'Auto-fit maximum width', 'The widest a sidebar may open, as a percentage of the window.', 20, 90, 5);
 	}
 
 	heading(name) {
