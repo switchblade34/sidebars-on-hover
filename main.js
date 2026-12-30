@@ -386,10 +386,14 @@ class HoverSidebar {
 
 		this.pinOnDoubleClick = this.split.collapsed || this.hoverOpen;
 		const reflex = this.hoverOpen && Date.now() - this.openedAt < REFLEX_CLICK_MS;
-		const closeAfterwards = !this.split.collapsed && !reflex;
+		const opensByHover = this.plugin.settings[this.side + 'Icon'];
+		const pinNow = this.hoverOpen && !opensByHover;
+		const closeAfterwards = !this.split.collapsed && !reflex && !pinNow;
 		if (this.split.collapsed) {
-			if (this.plugin.settings[this.side + 'Icon']) this.openByHover();
+			if (opensByHover) this.openByHover();
 			else this.split.expand();
+		} else if (pinNow) {
+			this.setHoverOpen(false);
 		}
 
 		// Wait for a possible second click, so a double click never flickers.

@@ -33,7 +33,7 @@ These clips use the optional **Float over the note** setting. By default, sideba
 | Rest the mouse on a sidebar icon or the left/right window edge | Opens that sidebar |
 | Move the mouse out of the sidebar | Closes it, unless it is pinned |
 | Double-click a sidebar icon | Pins the sidebar; double-click again to unpin |
-| Single-click a sidebar icon | Opens or closes the sidebar |
+| Single-click a sidebar icon | Opens or closes the sidebar. With **Open from the icon** off, it pins a sidebar opened from the window edge |
 | Use Obsidian's sidebar hotkeys | Works as usual; a sidebar opened this way is pinned |
 
 A sidebar gets wider while open if its content needs it. It shrinks to fit the next time it opens.
