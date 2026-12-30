@@ -558,6 +558,9 @@ module.exports = class SidebarsOnHoverPlugin extends Plugin {
 	}
 
 	onMouse(e) {
+		// Obsidian relays mouse events from its other windows (settings, popped-out
+		// notes) with positions that belong to those windows.
+		if (!e.isTrusted) return;
 		this.pointer = { x: e.clientX, y: e.clientY, target: e.target, pressed: e.buttons !== 0 };
 		this.sidebars.forEach((s) => s.onPointer(this.pointer));
 	}
